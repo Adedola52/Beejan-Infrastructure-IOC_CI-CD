@@ -1,0 +1,38 @@
+name: platform ci workflow
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+
+jobs:
+  terraform-integration:  
+    name: terraform integration configuration checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: repo checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: terraform fmt
+        run: terraform fmt -check
+        working-directory: teams/platform
+
+      - name: terraform init
+        run: terraform init -backend=false
+        working-directory: teams/platform
+
+      - name: terraform validate
+        run: terraform validate
+        working-directory: teams/platform
+
+      

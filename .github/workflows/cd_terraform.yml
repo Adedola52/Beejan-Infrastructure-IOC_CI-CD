@@ -1,0 +1,92 @@
+name: platform cd workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Select Terraform environment
+        required: true
+        type: choice
+        options:
+          - dev
+          - prod
+
+permissions:
+  id-token: write
+  contents: read
+
+
+jobs:
+  terraform-plan:  
+    name: terraform plan
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}-plan
+    steps:
+      - name: repo checkout
+        uses: actions/checkout@v4
+      
+      - name: Create Terraform variables file
+        env:
+          TFVARS_CONTENT: ${{ secrets.PLATFORM_TFVARS }}
+        run: |
+          mkdir -p environment
+          printf '%s\n' "$TFVARS_CONTENT" > "environment/${{ inputs.environment }}.auto.tfvars"
+        working-directory: teams/platform
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: aws configurations
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::515966515485:role/YOUR_ROLE_NAME
+          aws-region: us-east-1
+
+      - name: terraform init
+        run: terraform init -backend-config="backend/${{ inputs.environment }}.hcl"
+        working-directory: teams/platform
+
+      - name: terraform plan
+        run: terraform plan -var-file="environment/${{ inputs.environment }}.auto.tfvars" -out=tfplan
+        working-directory: teams/platform
+     
+      - name: Upload Terraform plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: cob-plan
+          path: teams/platform/tfplan
+          retention-days: 1
+
+
+  terraform-apply:
+    name: terraform apply deployment
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    needs: terraform-plan
+    steps:
+    
+      - name: repo checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: aws configurations
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::515966515485:user/taibat
+          aws-region: us-east-1
+
+      - name: terraform init
+        run: terraform init -backend-config="backend/${{ inputs.environment }}.hcl"
+        working-directory: teams/platform
+
+      - name: Download Terraform plan
+        uses: actions/download-artifact@v4
+        with:
+          name: cob-plan
+          path: teams/platform
+
+      - name: terraform apply
+        run: terraform apply tfplan
+        working-directory: teams/platform

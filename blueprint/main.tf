@@ -1,5 +1,5 @@
 module "iam" {
-  source = "./modules/iam/"
+  source = "../modules/iam/"
 
   user            = var.user
   group           = var.group
@@ -11,7 +11,7 @@ module "iam" {
 }
 
 module "storage" {
-  source = "./modules/storage"
+  source = "../modules/storage"
 
   s3_bucket            = var.s3_bucket
   glue_database        = var.glue_database
@@ -23,7 +23,7 @@ module "storage" {
 }
 
 module "network" {
-  source = "./modules/network"
+  source = "../modules/network"
 
   vpc                     = var.vpc
   subnet                  = var.subnet
@@ -35,7 +35,7 @@ module "network" {
 }
 
 module "compute" {
-  source = "./modules/compute"
+  source = "../modules/compute"
 
   instance            = var.instance
   instance_profile    = var.instance_profile
@@ -50,8 +50,8 @@ module "compute" {
 }
 
 module "database" {
-  source = "./modules/databases"
-
+  source = "../modules/databases"
+1
   subnet_group = var.subnet_group
   rds          = var.rds
 
